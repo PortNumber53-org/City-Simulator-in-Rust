@@ -12,16 +12,20 @@ pub fn nature_healing_system(
  _time: Res<Time>,
 ) {
  let base_growth = nature_system.base_growth;
- let tick_count = nature_system.random_tick_count.min(vegetation_query.iter().count());
+ let vegetation_entities: Vec<Entity> = vegetation_query
+ .iter()
+ .map(|(entity, _, _, _)| entity)
+ .collect();
+ let tick_count = nature_system
+ .random_tick_count
+ .min(vegetation_entities.len());
  let mut rng = rand::thread_rng();
  
  for _ in 0..tick_count {
- let count = vegetation_query.iter().count();
- if count == 0 { break; }
- let index = rng.gen_range(0..count);
+ let index = rng.gen_range(0..vegetation_entities.len());
+ let entity = vegetation_entities[index];
  
- let mut vegetation_list: Vec<_> = vegetation_query.iter_mut().collect();
- if let Some((entity, position, vegetation, maintenance)) = vegetation_list.get_mut(index) {
+ if let Ok((_, position, mut vegetation, maintenance)) = vegetation_query.get_mut(entity) {
  if let Some(maintenance) = maintenance {
  if maintenance.health > 0.9 {
  vegetation.level = vegetation.level.saturating_sub(50);
@@ -36,7 +40,7 @@ pub fn nature_healing_system(
  vegetation.grow(growth_amount);
  
  if vegetation.level >= 200 && vegetation.level - growth_amount < 200 {
- commands.entity(*entity).insert(VegetationMature {
+ commands.entity(entity).insert(VegetationMature {
  tree_type: rng.gen_range(0..3),
  });
  }
